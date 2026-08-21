@@ -1,7 +1,7 @@
 # 📦 VRCPackageInspector (Zero Import & Fast Stream Engine)
 
 [![Unity](https://img.shields.io/badge/Unity-2019.4+-black.svg?style=flat&logo=unity)](https://unity.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)]()
 
 **UnityPackage 极速免导入资源与动骨分析器**。无需导入 Unity 工程，也无需解压到临时磁盘，即可在 Unity 编辑器内秒速读取 `.unitypackage`、`.zip`、`.rar` 以及文件夹内的所有模型、预制件、VRChat PhysBone、Dynamic Bone、材质与层级文件树。
@@ -71,4 +71,4 @@
 
 ## 📄 开源许可
 
-本项目基于 [MIT License](LICENSE) 开源。欢迎提交 Issue 或 Pull Request！
+本项目基于 [GNU General Public License v3.0 (GPL-3.0)](LICENSE) 开源。欢迎提交 Issue 或 Pull Request！
