@@ -1,5 +1,5 @@
 {
-  "name": "pseny7.vrcpackageinspector",
+  "name": "pseny7.vrc.packageinspector",
   "version": "1.1.0",
   "displayName": "VRC Package Inspector (Zero Import)",
   "description": "Blazing-fast zero-import inspector and stream analyzer for .unitypackage, .zip, and .rar archives with VRChat PhysBone, DynamicBone, mesh, and directory tree inspection.",
