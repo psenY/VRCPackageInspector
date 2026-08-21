@@ -1,7 +1,7 @@
 {
-  "name": "pseny7.packageinspector",
+  "name": "com.pseny7.vrcpackageinspector",
   "version": "1.1.0",
-  "displayName": "UnityPackage Inspector (Zero Import)",
+  "displayName": "VRC Package Inspector (Zero Import)",
   "description": "Blazing-fast zero-import inspector and stream analyzer for .unitypackage, .zip, and .rar archives with VRChat PhysBone, DynamicBone, mesh, and directory tree inspection.",
   "unity": "2019.4",
   "unityRelease": "0f1",
@@ -12,7 +12,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/psenY7/pseny7.packageinspector.git"
+    "url": "https://github.com/psenY7/VRCPackageInspector.git"
   },
   "keywords": [
     "unitypackage",

@@ -1,4 +1,4 @@
-# 📦 UnityPackage Inspector (Zero Import & Fast Stream Engine)
+# 📦 VRCPackageInspector (Zero Import & Fast Stream Engine)
 
 [![Unity](https://img.shields.io/badge/Unity-2019.4+-black.svg?style=flat&logo=unity)](https://unity.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -39,7 +39,7 @@
 2. 点击左上角的 **`+`** 按钮，选择 **`Add package from git URL...`**。
 3. 粘贴仓库地址：
    ```text
-   https://github.com/psenY7/pseny7.packageinspector.git
+   https://github.com/psenY7/VRCPackageInspector.git
    ```
 4. 点击 **Add** 即可自动完成安装。
 
