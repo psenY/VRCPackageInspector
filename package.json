@@ -1,0 +1,28 @@
+{
+  "name": "pseny7.packageinspector",
+  "version": "1.1.0",
+  "displayName": "UnityPackage Inspector (Zero Import)",
+  "description": "Blazing-fast zero-import inspector and stream analyzer for .unitypackage, .zip, and .rar archives with VRChat PhysBone, DynamicBone, mesh, and directory tree inspection.",
+  "unity": "2019.4",
+  "unityRelease": "0f1",
+  "license": "MIT",
+  "author": {
+    "name": "psenY7",
+    "url": "https://github.com/psenY7"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/psenY7/pseny7.packageinspector.git"
+  },
+  "keywords": [
+    "unitypackage",
+    "inspector",
+    "physbone",
+    "dynamicbone",
+    "preview",
+    "vrchat",
+    "avatar",
+    "streaming",
+    "fast-parser"
+  ]
+}

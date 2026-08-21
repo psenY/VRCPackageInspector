@@ -1,0 +1,16 @@
+{
+    "name": "pseny7.packageinspector.editor",
+    "rootNamespace": "PsenY7.PackageInspector",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
