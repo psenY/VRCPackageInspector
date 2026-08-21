@@ -8,6 +8,10 @@ ehthumbs.db
 Thumbs.db
 [Dd]esktop.ini
 
+# License meta (prevent duplicate GitHub license tabs)
+LICENSE.meta
+license.meta
+
 # Visual Studio / Rider / VSCode temporary files
 .vs/
 .idea/
