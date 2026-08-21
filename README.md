@@ -39,7 +39,7 @@
 2. 点击左上角的 **`+`** 按钮，选择 **`Add package from git URL...`**。
 3. 粘贴仓库地址：
    ```text
-   https://github.com/psenY7/VRCPackageInspector.git
+   https://github.com/psenY/VRCPackageInspector.git
    ```
 4. 点击 **Add** 即可自动完成安装。
 
