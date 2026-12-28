@@ -106,6 +106,40 @@ namespace PsenY7.PackageInspector.Tests
         }
 
         [Test]
+        public void ZipArchiveReader_EnforcesActualTotalUncompressedBudget_AndFindRejectsTraversal()
+        {
+            using (var ms = new MemoryStream())
+            {
+                using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+                {
+                    byte[] payload = Encoding.UTF8.GetBytes(new string('v', 4096));
+                    var e1 = zip.CreateEntry("Assets/a.obj");
+                    using (var s = e1.Open()) s.Write(payload, 0, payload.Length);
+                    var e2 = zip.CreateEntry("Assets/b.obj");
+                    using (var s = e2.Open()) s.Write(payload, 0, payload.Length);
+                }
+                ms.Position = 0;
+
+                using (var zip = new ZipArchive(ms, ZipArchiveMode.Read, leaveOpen: true))
+                {
+                    Assert.IsNull(ZipArchiveReader.FindEntryCaseInsensitive(zip, "../../evil.cs"));
+                    Assert.IsNotNull(ZipArchiveReader.FindEntryCaseInsensitive(zip, "./assets/A.OBJ"));
+                }
+                ms.Position = 0;
+
+                var limits = new ArchiveLimits
+                {
+                    MaxEntrySizeBytes = 100 * 1024,
+                    MaxTotalUncompressedBytes = 5000
+                };
+                Assert.Throws<InvalidDataExceptionWithEntry>(() =>
+                {
+                    new ZipArchiveReader(limits).InspectZipStream(ms, "budget.zip", "mem", ms.Length);
+                });
+            }
+        }
+
+        [Test]
         public void ExternalArchiveTool_WhitelistAndEscaping_BlockInjection()
         {
             Assert.IsFalse(ExternalArchiveTool.IsWhitelistedExecutable(@"C:\Windows\System32\cmd.exe"));

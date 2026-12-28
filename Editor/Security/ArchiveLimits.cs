@@ -45,7 +45,7 @@ namespace PsenY7.PackageInspector.Security
         }
     }
 
-    public sealed class InvalidDataExceptionWithEntry : System.IO.InvalidDataException
+    public sealed class InvalidDataExceptionWithEntry : System.IO.IOException
     {
         public string EntryName { get; }
 

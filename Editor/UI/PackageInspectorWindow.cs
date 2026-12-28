@@ -42,6 +42,8 @@ namespace PsenY7.PackageInspector.UI
         // Async orchestration with CancellationToken + generation ID (eliminates race conditions!)
         private CancellationTokenSource _activeCts;
         private readonly ManualResetEventSlim _pauseGate = new ManualResetEventSlim(true);
+        private bool _destroyed;
+        private int _activeTaskCount;
         private int _operationGeneration;
         private volatile bool _isBusy;
         private volatile bool _isBatchRunning;
@@ -77,6 +79,16 @@ namespace PsenY7.PackageInspector.UI
             CancelActiveOperation();
             _previewController?.Dispose();
             _previewController = null;
+        }
+
+        private void OnDestroy()
+        {
+            _destroyed = true;
+            CancelActiveOperation();
+            if (Interlocked.CompareExchange(ref _activeTaskCount, 0, 0) == 0)
+            {
+                _pauseGate.Dispose();
+            }
         }
 
         private void OnGlobalUpdate()
@@ -444,8 +456,9 @@ namespace PsenY7.PackageInspector.UI
         {
             CancelActiveOperation();
             int gen = ++_operationGeneration;
-            _activeCts = new CancellationTokenSource();
-            var ct = _activeCts.Token;
+            var cts = new CancellationTokenSource();
+            _activeCts = cts;
+            var ct = cts.Token;
 
             _discovered.Clear();
             _selectedItem = null;
@@ -459,6 +472,7 @@ namespace PsenY7.PackageInspector.UI
             _progress = 0.1f;
             _stopwatch.Restart();
 
+            Interlocked.Increment(ref _activeTaskCount);
             Task.Run(() =>
             {
                 List<DiscoveredPackageItem> found = null;
@@ -471,10 +485,19 @@ namespace PsenY7.PackageInspector.UI
                 {
                     error = ex;
                 }
+                finally
+                {
+                    cts.Dispose();
+                    if (Interlocked.Decrement(ref _activeTaskCount) == 0 && _destroyed)
+                    {
+                        try { _pauseGate.Dispose(); } catch { }
+                    }
+                }
 
                 EnqueueMain(() =>
                 {
                     if (gen != _operationGeneration) return;
+                    if (_activeCts == cts) _activeCts = null;
                     _isBusy = false;
                     _stopwatch.Stop();
                     if (error != null && !(error is OperationCanceledException))
@@ -501,8 +524,16 @@ namespace PsenY7.PackageInspector.UI
             _treeView.ResetPreview();
             _previewController?.Clear();
 
-            // Reuse already-parsed summary from same-name duplicate (Direct > ZIP > RAR > 7Z)
-            var dupGroup = _discovered.FindAll(p => string.Equals(p.PackageName, item.PackageName, StringComparison.OrdinalIgnoreCase));
+            // Reuse already-parsed summary only for true same-name + matching-size duplicates (Direct > ZIP > RAR > 7Z)
+            var dupGroup = _discovered.FindAll(p =>
+                string.Equals(p.PackageName, item.PackageName, StringComparison.OrdinalIgnoreCase) &&
+                item.EstimatedSizeBytes > 0 &&
+                p.EstimatedSizeBytes == item.EstimatedSizeBytes);
+            if (dupGroup.Count == 0)
+            {
+                dupGroup = new List<DiscoveredPackageItem> { item };
+            }
+
             foreach (var dup in dupGroup)
             {
                 if (dup.Summary != null && string.IsNullOrEmpty(dup.Summary.ParseError))
@@ -530,8 +561,9 @@ namespace PsenY7.PackageInspector.UI
 
             CancelActiveOperation();
             int gen = ++_operationGeneration;
-            _activeCts = new CancellationTokenSource();
-            var ct = _activeCts.Token;
+            var cts = new CancellationTokenSource();
+            _activeCts = cts;
+            var ct = cts.Token;
 
             _activeSummary = null;
             _isBusy = true;
@@ -541,6 +573,7 @@ namespace PsenY7.PackageInspector.UI
             _stopwatch.Restart();
 
             var progress = new Progress<float>(p => _progress = p);
+            Interlocked.Increment(ref _activeTaskCount);
             Task.Run(() =>
             {
                 PackageSummary summary;
@@ -562,10 +595,19 @@ namespace PsenY7.PackageInspector.UI
                         ParseError = ex.Message
                     };
                 }
+                finally
+                {
+                    cts.Dispose();
+                    if (Interlocked.Decrement(ref _activeTaskCount) == 0 && _destroyed)
+                    {
+                        try { _pauseGate.Dispose(); } catch { }
+                    }
+                }
 
                 EnqueueMain(() =>
                 {
                     if (gen != _operationGeneration) return;
+                    if (_activeCts == cts) _activeCts = null;
                     _isBusy = false;
                     _stopwatch.Stop();
                     if (summary != null)
@@ -588,8 +630,9 @@ namespace PsenY7.PackageInspector.UI
         {
             CancelActiveOperation();
             int gen = ++_operationGeneration;
-            _activeCts = new CancellationTokenSource();
-            var ct = _activeCts.Token;
+            var cts = new CancellationTokenSource();
+            _activeCts = cts;
+            var ct = cts.Token;
             _pauseGate.Set();
             _isPaused = false;
 
@@ -599,6 +642,7 @@ namespace PsenY7.PackageInspector.UI
             _progress = 0f;
             _stopwatch.Restart();
 
+            Interlocked.Increment(ref _activeTaskCount);
             Task.Run(() =>
             {
                 try
@@ -651,11 +695,21 @@ namespace PsenY7.PackageInspector.UI
                 {
                     // Clean cancellation
                 }
+                catch (ObjectDisposedException)
+                {
+                    // Safe exit if window destroyed concurrently
+                }
                 finally
                 {
+                    cts.Dispose();
+                    if (Interlocked.Decrement(ref _activeTaskCount) == 0 && _destroyed)
+                    {
+                        try { _pauseGate.Dispose(); } catch { }
+                    }
                     EnqueueMain(() =>
                     {
                         if (gen != _operationGeneration) return;
+                        if (_activeCts == cts) _activeCts = null;
                         _isBusy = false;
                         _isBatchRunning = false;
                         _isPaused = false;
@@ -734,12 +788,13 @@ namespace PsenY7.PackageInspector.UI
         private void CancelActiveOperation()
         {
             _operationGeneration++;
-            _pauseGate.Set();
-            if (_activeCts != null)
+            try { _pauseGate.Set(); } catch (ObjectDisposedException) { }
+            var cts = _activeCts;
+            _activeCts = null;
+            if (cts != null)
             {
-                try { _activeCts.Cancel(); } catch { }
-                try { _activeCts.Dispose(); } catch { }
-                _activeCts = null;
+                // Dispose happens in Task.Run finally block so ct.Register never hits ObjectDisposedException
+                try { cts.Cancel(); } catch (ObjectDisposedException) { }
             }
             _isBusy = false;
             _isBatchRunning = false;

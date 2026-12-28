@@ -175,12 +175,14 @@ namespace PsenY7.PackageInspector.Archives
 
                     _limits.ValidateEntrySize(zEntry.Length, safePath);
                     _limits.ValidateCompressionRatio(zEntry.CompressedLength, zEntry.Length, safePath);
-                    totalUncompressed += zEntry.Length;
-                    if (totalUncompressed > _limits.MaxTotalUncompressedBytes)
+
+                    long remainingBudget = _limits.MaxTotalUncompressedBytes - totalUncompressed;
+                    if (remainingBudget <= 0)
                     {
                         throw new InvalidDataExceptionWithEntry(
                             $"ZIP total uncompressed size exceeds limit ({_limits.MaxTotalUncompressedBytes}).", safePath);
                     }
+                    long entryBudget = Math.Min(_limits.MaxEntrySizeBytes, remainingBudget);
 
                     string ext = AssetClassifier.GetNormalizedExtension(safePath);
                     var entry = new PackageArchiveEntry
@@ -193,7 +195,7 @@ namespace PsenY7.PackageInspector.Archives
                     try
                     {
                         using (var raw = zEntry.Open())
-                        using (var bounded = new BoundedReadStream(raw, _limits.MaxEntrySizeBytes, leaveOpen: true, ct, safePath))
+                        using (var bounded = new BoundedReadStream(raw, entryBudget, leaveOpen: true, ct, safePath))
                         {
                             if (ext == ".mat" && zEntry.Length <= _limits.MaxYamlReadBytes)
                             {
@@ -216,9 +218,26 @@ namespace PsenY7.PackageInspector.Archives
                             {
                                 entry.MeshInfo = MeshInfoEstimator.EstimateFromStream(bounded, ext, zEntry.Length);
                             }
+
+                            // Track ACTUAL decompressed bytes when streamed; fall back to validated header length for unparsed types
+                            long actualBytes = bounded.BytesRead > 0 ? bounded.BytesRead : zEntry.Length;
+                            totalUncompressed += actualBytes;
+                            if (totalUncompressed > _limits.MaxTotalUncompressedBytes)
+                            {
+                                throw new InvalidDataExceptionWithEntry(
+                                    $"ZIP total uncompressed size exceeds limit ({_limits.MaxTotalUncompressedBytes}).", safePath);
+                            }
+                            if (bounded.BytesRead > 0)
+                            {
+                                _limits.ValidateCompressionRatio(zEntry.CompressedLength, bounded.BytesRead, safePath);
+                            }
                         }
                     }
                     catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    catch (InvalidDataExceptionWithEntry)
                     {
                         throw;
                     }
@@ -294,10 +313,16 @@ namespace PsenY7.PackageInspector.Archives
 
         public static ZipArchiveEntry FindEntryCaseInsensitive(ZipArchive zip, string relativePath)
         {
-            string normalizedTarget = (relativePath ?? "").Replace('\\', '/').TrimStart('.', '/');
+            if (!PathSecurityValidator.TryValidateRelativePath(relativePath, out string normalizedTarget, out _))
+            {
+                return null;
+            }
             foreach (var entry in zip.Entries)
             {
-                string norm = (entry.FullName ?? "").Replace('\\', '/').TrimStart('.', '/');
+                if (!PathSecurityValidator.TryValidateRelativePath(entry.FullName, out string norm, out _))
+                {
+                    continue;
+                }
                 if (string.Equals(norm, normalizedTarget, StringComparison.OrdinalIgnoreCase))
                 {
                     return entry;

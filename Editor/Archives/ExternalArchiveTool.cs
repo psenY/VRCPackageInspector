@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -218,7 +219,7 @@ namespace PsenY7.PackageInspector.Archives
                         }
                         else if (line.StartsWith("Size = ", StringComparison.Ordinal))
                         {
-                            long.TryParse(line.Substring(7).Trim(), out currentSize);
+                            long.TryParse(line.Substring(7).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out currentSize);
                         }
                         else if (line.StartsWith("Folder = +", StringComparison.Ordinal))
                         {
@@ -349,9 +350,14 @@ namespace PsenY7.PackageInspector.Archives
                     TryKillProcess(proc);
                     summary.Warnings.Add($"External extractor timed out after {timeoutMs} ms and was terminated.");
                 }
-                else if (proc.ExitCode != 0 && string.IsNullOrEmpty(summary.ParseError) && summary.Entries.Count == 0)
+                else
                 {
-                    summary.ParseError = $"Extractor exited with code {proc.ExitCode}: {stderrBuilder.ToString().Trim()}";
+                    // Ensure async ErrorDataReceived callbacks finish flushing before reading stderrBuilder
+                    proc.WaitForExit();
+                    if (proc.ExitCode != 0 && string.IsNullOrEmpty(summary.ParseError) && summary.Entries.Count == 0)
+                    {
+                        summary.ParseError = $"Extractor exited with code {proc.ExitCode}: {stderrBuilder.ToString().Trim()}";
+                    }
                 }
 
                 return summary;

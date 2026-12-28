@@ -214,6 +214,13 @@ namespace PsenY7.PackageInspector.Importer
                                 continue;
                             }
 
+                            if (HasReparsePointAncestor(allowedAssetsRoot, destAssetPath))
+                            {
+                                report.RejectedEntries++;
+                                report.Errors.Add($"{bucket.AssetPath}: destination contains a symlink/junction (reparse point).");
+                                continue;
+                            }
+
                             string metaDest = destAssetPath + ".meta";
                             bool isFolderMeta = bucket.MetaBytes != null &&
                                                 Encoding.UTF8.GetString(bucket.MetaBytes).IndexOf("folderAsset: yes", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -266,7 +273,44 @@ namespace PsenY7.PackageInspector.Importer
         {
             string dir = Path.GetDirectoryName(targetPath);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            File.WriteAllBytes(targetPath, bytes);
+            string tempPath = targetPath + ".tmp." + Guid.NewGuid().ToString("N");
+            try
+            {
+                File.WriteAllBytes(tempPath, bytes);
+                if (File.Exists(targetPath))
+                {
+                    File.Delete(targetPath);
+                }
+                File.Move(tempPath, targetPath);
+            }
+            catch
+            {
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                throw;
+            }
+        }
+
+        private static bool HasReparsePointAncestor(string rootDir, string destPath)
+        {
+            string rootFull = Path.GetFullPath(rootDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string current = Path.GetDirectoryName(Path.GetFullPath(destPath));
+            while (!string.IsNullOrEmpty(current) && current.Length >= rootFull.Length)
+            {
+                if (Directory.Exists(current))
+                {
+                    var attrs = File.GetAttributes(current);
+                    if ((attrs & FileAttributes.ReparsePoint) != 0)
+                    {
+                        return true;
+                    }
+                }
+                if (string.Equals(current, rootFull, StringComparison.OrdinalIgnoreCase))
+                {
+                    break;
+                }
+                current = Path.GetDirectoryName(current);
+            }
+            return false;
         }
 
         private static void CopyWithCancellation(Stream src, Stream dst, CancellationToken ct)

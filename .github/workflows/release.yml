@@ -16,20 +16,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Read package version
+      - name: Read and validate package version
         id: pkg
         shell: bash
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           PKG_NAME=$(jq -r '.name' package.json)
           PKG_VERSION=$(jq -r '.version' package.json)
+          if [ "$REF_TYPE" = "tag" ]; then
+            TAG_VERSION="${REF_NAME#v}"
+            if [ "$PKG_VERSION" != "$TAG_VERSION" ]; then
+              echo "Error: tag $REF_NAME does not match package.json version $PKG_VERSION" >&2
+              exit 1
+            fi
+          fi
           echo "name=$PKG_NAME" >> "$GITHUB_OUTPUT"
           echo "version=$PKG_VERSION" >> "$GITHUB_OUTPUT"
           echo "zip_name=${PKG_NAME}-${PKG_VERSION}.zip" >> "$GITHUB_OUTPUT"
 
       - name: Create VPM zip archive
         shell: bash
+        env:
+          ZIP_NAME: ${{ steps.pkg.outputs.zip_name }}
         run: |
-          zip -r "${{ steps.pkg.outputs.zip_name }}" \
+          zip -r "$ZIP_NAME" \
             package.json \
             package.json.meta \
             Editor \
@@ -42,8 +54,10 @@ jobs:
       - name: Upload Release Assets
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
+        env:
+          ZIP_NAME: ${{ steps.pkg.outputs.zip_name }}
         with:
           generate_release_notes: true
           files: |
-            ${{ steps.pkg.outputs.zip_name }}
+            ${{ env.ZIP_NAME }}
             package.json
