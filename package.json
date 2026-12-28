@@ -1,8 +1,8 @@
 {
   "name": "pseny7.vrc.packageinspector",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "displayName": "VRC Package Inspector (Zero Import)",
-  "description": "Blazing-fast zero-import inspector and stream analyzer for .unitypackage, .zip, and .rar archives with VRChat PhysBone, DynamicBone, mesh, and directory tree inspection.",
+  "description": "Zero-import streaming inspector for .unitypackage, .zip, .rar, and .7z archives with POSIX/GNU/PAX TAR support, Zip Slip & archive-bomb defenses, VRChat PhysBone/VRCFury/MA/AAO YAML analysis, VRAM estimation, ProjectDiff, selective .meta-preserving import, and JSON/Markdown reporting.",
   "unity": "2019.4",
   "unityRelease": "0f1",
   "license": "GPL-3.0",
@@ -19,10 +19,14 @@
     "inspector",
     "physbone",
     "dynamicbone",
+    "vrcfury",
+    "modular-avatar",
+    "ndmf",
     "preview",
     "vrchat",
     "avatar",
     "streaming",
-    "fast-parser"
+    "project-diff",
+    "selective-import"
   ]
 }
