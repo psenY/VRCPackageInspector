@@ -49,12 +49,14 @@ namespace PsenY7.PackageInspector.ProjectDiff
                     ArchivePath = normPath
                 };
 
+                string existingPathForGuid = "";
                 bool hasGuidInProject = !string.IsNullOrEmpty(guid) &&
-                                        snapshot.GuidToPath.TryGetValue(guid, out string existingPathForGuid);
+                                        snapshot.GuidToPath.TryGetValue(guid, out existingPathForGuid);
                 if (!hasGuidInProject) existingPathForGuid = "";
 
+                string existingGuidAtPath = "";
                 bool hasPathInProject = !string.IsNullOrEmpty(normPath) &&
-                                        snapshot.PathToGuid.TryGetValue(normPath, out string existingGuidAtPath);
+                                        snapshot.PathToGuid.TryGetValue(normPath, out existingGuidAtPath);
                 if (!hasPathInProject) existingGuidAtPath = "";
 
                 result.ExistingProjectPathForGuid = existingPathForGuid;
